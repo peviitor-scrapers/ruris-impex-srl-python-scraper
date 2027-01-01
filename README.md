@@ -1,31 +1,78 @@
-# RURIS IMPEX SRL — scraper peviitor.ro
+# scraper-py — Python scraper template
 
-Sursă publică: pagina de cariere a firmei, https://www.ruris.ro/cariere/ .
-Pagina e statică și conține 4 posturi (Sudor MIG/MAG, Vopsitor, Consilier
-Vânzări Magazin, Agent Vânzări), cu 9 localități în total. Nu există linkuri
-separate per job, deci folosim ancore stabile (`#slug-titlu`) ca URL.
+The unified job-scraper template for [peviitor.ro](https://peviitor.ro), described in
+[chapter 21 — Unified scraper model](../21-unified-scraper-model.md). `requests` + BeautifulSoup,
+pytest, plus an **optional** adaptive layer via [Scrapling](https://github.com/D4Vinci/Scrapling).
 
-## Verificări înainte de scraper (29.11.2026)
+> **This is a template.** `config/*.json` ships `{{PLACEHOLDER}}` values — see
+> [chapter 21](../21-unified-scraper-model.md) for what each value means. Copy this
+> folder into a new repo and fill them in.
 
-- ANAF: `5045437` — RURIS IMPEX SRL, înregistrat 04.01.1994, sediu pe
-  Bulevardul Decebal nr. 111, Craiova, Dolj; siteul indică aceeași firmă,
-  `J1993003158160, RO 5045437`.
-- peviitor: `/v1/scraper/jobs/?cif=5045437` → 404 (0 joburi);
-  `/v1/search/?company=RURIS` → 404 (0 joburi); ANOFM după CIF → 0.
-- căutare de cod în orgurile GitHub `peviitor-ro` și `peviitor-scrapers` →
-  0 rezultate pentru `ruris.ro`: nu există scraper/workflow care acopere firma.
-- prospețime: captura Common Crawl din 08.09.2026 (`CC-MAIN-2026-39`) afișa
-  încă „În acest moment, refacem secțiunea de Cariere”; anunțurile există la
-  29.11.2026, deci au apărut în ultimele 82 de zile. Scraperul oprește
-  încărcarea la 180 de zile de la 09.09.2026.
+## Where this fits in the peViitor workflow
 
-## Reguli
+This is **step 3 of 6** of the organization's workflow: pick a free company → reserve it → **build the scraper** → publish → get validated → hand over
+([full guide](https://github.com/peviitor-scrapers/peviitor-evidenta/blob/main/TUTORIAL.md)).
 
-- numai GET public, fără autentificare, cu retry pentru erori temporare;
-- GDPR: paragraful cu `cariere@ruris.ro` și cele două numere de telefon e
-  exclus înainte de parsare; descrierile trimise nu conțin date personale;
-- localitățile „(1 post)”, „(2 posturi)” sunt curățate și normalizate;
-- anti-dublare: URL-urile deja prezente pe CIF (endpoint
-  `/v1/scraper/jobs/?cif=5045437`) nu se reîncarcă;
-- `python scraper.py` = dry run; `python scraper.py --upload` = trimitere;
-- teste: `python -m unittest discover tests -v`.
+- **Reserve the company first** on the [evidence page](https://peviitor-scrapers.github.io/peviitor-evidenta/) (**Rezerva** opens a form; org members only), so nobody builds it twice. A reservation holds for 14 days.
+- **Keep the repo in the `peviitor-scrapers` organization** and put the reserved CIF in `config/company.json` (`"id"`). That is how the evidence page links the repo to the company, marks it `in_lucru`,
+  and later scores it under *Top utilizatori → Scrapere* (validated = active company in Solr, jobs in Solr, ≥ 90% of jobs follow the standard, green CI, score ≥ 80).
+- **Changing hands?** Use the same form on the evidence page (**Preda / renunta**).
+
+## Quick start
+
+```bash
+python -m venv .venv && . .venv/bin/activate     # or .venv\Scripts\activate on Windows
+pip install -e ".[dev]"
+pytest                                            # run the suite
+python -m scraper.main --dry-run                  # run the pipeline without writing
+```
+
+Optional adaptive selectors:
+
+```bash
+pip install -e ".[adaptive]"    # pulls in scrapling
+```
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `config/company.json` | company identity — single source of truth |
+| `config/scraper.json` | sources, **selector cascades**, retry policy, delays |
+| `scraper/self_healing.py` | **generic** cascade: `first_match`, `locate_articles`, `json_ld_job_postings`, `scrapling_text` |
+| `scraper/validate.py` | **generic** data validation + `assert_scrape_yielded_jobs` (canary) |
+| `scraper/fetch.py` | `requests` + retry / full-jitter backoff |
+| `scraper/parse.py` | site-specific: `parse_listing` on the cascade |
+| `scraper/api.py` | peviitor API client |
+| `scraper/main.py` | orchestration: scrape → validate → canary → upsert → diff |
+| `ai/AGENTS.md` | rules + how the cascade works |
+| `ai/SELF-HEALING.md` | the cascade in depth, JS↔Python parity, Scrapling notes |
+
+## The cascade in one paragraph
+
+Every field is extracted by trying strategies top to bottom until one returns a
+non-empty value: **primary CSS → fallback CSS → structural (itemprop / aria /
+JSON-LD) → regex → (optional) Scrapling adaptive relocation**. Each step has its
+own `try/except`; a failed or rescued step is logged immediately. If a whole
+run scrapes nothing, the **canary** raises before any file or API write. Full
+detail in [`ai/SELF-HEALING.md`](ai/SELF-HEALING.md).
+
+## JavaScript-rendered career sites (Playwright)
+
+If the job list is built client-side, `requests` only sees an empty shell. Set
+`rendering` in `config/scraper.json`:
+
+```json
+"rendering": {"mode": "browser", "waitSelector": ".job-card", "timeoutMs": 30000}
+```
+
+`static` (default) never launches a browser; `browser` always renders;
+`auto` renders only when the static HTML parses to zero jobs. The scrape
+workflow installs Chromium only when the mode is not `static`. Locally:
+`python -m playwright install chromium`. Code: `scraper/browser.py`; tests:
+`tests/test_browser.py` (fake Playwright, plus one `@pytest.mark.browser` test
+against real Chromium, skipped if absent: `pytest -m browser`).
+
+## License
+
+MIT.

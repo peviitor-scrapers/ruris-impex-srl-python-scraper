@@ -1,0 +1,10 @@
+{
+  "id": "5045437",
+  "company": "RURIS IMPEX SRL",
+  "brand": "RURIS",
+  "status": "activ",
+  "location": ["Craiova"],
+  "website": ["https://www.ruris.ro"],
+  "career": ["https://www.ruris.ro/cariere/"],
+  "scraperFile": "https://github.com/peviitor-scrapers/ruris-impex-srl-python-scraper/actions/workflows/scrape.yml"
+}
