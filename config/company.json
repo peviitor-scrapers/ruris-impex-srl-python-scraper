@@ -6,5 +6,5 @@
   "location": ["Craiova"],
   "website": ["https://www.ruris.ro"],
   "career": ["https://www.ruris.ro/cariere/"],
-  "scraperFile": "https://github.com/peviitor-scrapers/ruris-impex-srl-python-scraper/actions/workflows/scrape.yml"
+  "scraperFile": "https://github.com/peviitor-scrapers/ruris-impex-srl-python-scraper"
 }
