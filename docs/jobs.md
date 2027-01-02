@@ -7,14 +7,14 @@
 | CIF | 5045437 |
 | Brand | RURIS |
 | Status | activ |
-| Location | Craiova |
+| Location | JUD. DOLJ, MUN. CRAIOVA, BLD. DECEBAL, NR.111, CLADIRE ADMINISTRATIVA |
 | Website | [https://www.ruris.ro](https://www.ruris.ro) |
 | Careers | [https://www.ruris.ro/cariere/](https://www.ruris.ro/cariere/) |
-| Last Scraped | 2027-01-01 |
+| Last Scraped | 2027-01-02 |
 
 ## Current Job Listings (4)
 
-_Generated: 2027-01-01T14:41:42.637747+00:00_
+_Generated: 2027-01-02T12:43:33.835132+00:00_
 
 ### Sudor MIG/MAG
 
